@@ -1,40 +1,671 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Hannahs Häppchen</title>
+<!-- ... existing code ... -->
+      <div id="scanner-result" class="hidden bg-cream rounded-2xl p-4 border border-beige-300 space-y-3.5">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold text-berry-700 bg-berry-100 px-2 py-0.5 rounded-full">Gefunden</span>
+            <span id="scan-prod-code" class="text-[11px] font-mono text-espresso-muted"></span>
+          </div>
+          <h4 id="scan-prod-name" class="font-bold text-espresso mt-1">Produktname</h4>
+          <p id="scan-prod-per100" class="text-xs text-espresso-muted mt-0.5">Pro 100 g: 0 kcal · 0 g Protein</p>
+        </div>
 
-  <!-- iOS PWA Meta-Tags -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Hannahs Häppchen">
-  <meta name="theme-color" content="#FAF6F1">
+        <!-- 1-Tap Umschalter: Menge (Stück/Scheibe/EL...) vs. Gewicht (Gramm) -->
+        <div class="grid grid-cols-2 gap-1 bg-beige-100 p-1 rounded-2xl border border-beige-300">
+          <button type="button" id="btn-scan-mode-unit" class="py-1.5 rounded-xl text-xs font-semibold bg-white text-berry-600 shadow-xs transition">Nach Menge (Stück/EL)</button>
+          <button type="button" id="btn-scan-mode-grams" class="py-1.5 rounded-xl text-xs font-medium text-espresso-muted transition">Nach Gewicht (g)</button>
+        </div>
 
-  <!-- Inline-SVG Apple-Touch-Icon & Favicon (Rosé, Creme-Beige & Weiß) -->
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23D9385A'/%3E%3Cstop offset='100%25' stop-color='%23E86B85'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='42' fill='url(%23bg)'/%3E%3Ccircle cx='90' cy='90' r='62' fill='%23FAF6F1' opacity='0.2'/%3E%3Cpath d='M90 132s-44-29-44-61c0-15 12-27 27-27 9 0 14 4 17 10 3-6 8-10 17-10 15 0 27 12 27 27 0 32-44 61-44 61z' fill='%23FAF6F1'/%3E%3Cpath d='M72 86c0 10 8 18 18 18s18-8 18-18H72z' fill='%23D9385A' opacity='0.85'/%3E%3C/svg%3E">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23D9385A'/%3E%3Cpath d='M32 49S15 37 15 24a9.5 9.5 0 0117-6 9.5 9.5 0 0117 6c0 13-17 25-17 25z' fill='%23FAF6F1'/%3E%3C/svg%3E">
+        <!-- Mengen-Modus -->
+        <div id="scan-unit-controls" class="space-y-2.5">
+          <div class="grid grid-cols-12 gap-2 items-end">
+            <div class="col-span-5">
+              <label class="block text-[11px] font-medium text-espresso-muted mb-1">Menge</label>
+              <div class="flex items-center gap-1">
+                <button type="button" id="btn-scan-amt-minus" class="w-8 h-9 shrink-0 rounded-xl bg-white border border-beige-300 text-espresso font-bold text-sm hover:bg-beige-100">-</button>
+                <input id="scan-prod-amount" type="number" inputmode="decimal" step="0.5" min="0.1" value="1" class="w-full min-w-0 px-1.5 py-2 rounded-xl bg-white border border-beige-300 text-sm font-bold text-center focus:outline-none focus:border-berry-500">
+                <button type="button" id="btn-scan-amt-plus" class="w-8 h-9 shrink-0 rounded-xl bg-white border border-beige-300 text-espresso font-bold text-sm hover:bg-beige-100">+</button>
+              </div>
+            </div>
+            <div class="col-span-4">
+              <label class="block text-[11px] font-medium text-espresso-muted mb-1">Einheit</label>
+              <select id="scan-prod-unit" class="w-full px-2 py-2 rounded-xl bg-white border border-beige-300 text-xs font-semibold focus:outline-none focus:border-berry-500"></select>
+            </div>
+            <div class="col-span-3">
+              <label class="block text-[11px] font-medium text-espresso-muted mb-1">g / Einh.</label>
+              <input id="scan-prod-gpu" type="number" inputmode="numeric" min="1" value="28" class="w-full px-2 py-2 rounded-xl bg-white border border-beige-300 text-xs font-semibold text-center focus:outline-none focus:border-berry-500">
+            </div>
+          </div>
+        </div>
 
-  <!-- Google Font: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <!-- Gramm-Modus -->
+        <div id="scan-grams-controls" class="hidden">
+          <label class="block text-xs font-medium text-espresso-muted mb-1">Gewicht (Gramm / ml)</label>
+          <input id="scan-prod-grams" type="number" inputmode="numeric" min="1" value="100" class="w-full px-3 py-2 rounded-xl bg-white border border-beige-300 text-sm font-semibold focus:outline-none focus:border-berry-500">
+        </div>
 
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+        <!-- Live-Berechnung -->
+        <div class="bg-white rounded-xl p-2.5 border border-beige-300 text-center">
+          <div id="scan-prod-summary" class="text-[11px] text-espresso-muted">1 Portion (100 g)</div>
+          <div id="scan-prod-calc" class="text-sm font-bold text-berry-600 mt-0.5">0 kcal · 0 g P</div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-beige-300">
+          <label for="scan-prod-slot" class="text-xs font-medium text-espresso-muted">Tageszeit merken für:</label>
+          <select id="scan-prod-slot" class="bg-beige-100 text-espresso text-xs font-bold rounded-lg px-2.5 py-1 border border-beige-300 focus:outline-none">
+            <option value="fruehstueck">Frühstück</option>
+            <option value="mittag">Mittagessen</option>
+            <option value="abend">Abendessen</option>
+            <option value="snack">Snacks</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btn-scan-save-ing" type="button" class="py-2.5 px-3 rounded-2xl bg-white border border-berry-500 text-berry-700 font-semibold text-xs hover:bg-berry-50 transition">
+            Zu „Was gefällt dir?“
+          </button>
+          <button id="btn-scan-add-today" type="button" class="py-2.5 px-3 rounded-2xl bg-gradient-to-r from-berry-600 to-rose-500 text-white font-semibold text-xs hover:opacity-95 transition">
+            Zu Heute hinzufügen
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+<!-- ... existing code ... -->
+      <!-- 4 Reiter: Produktsuche, Rezepte, Barcode, Freie Eingabe -->
+      <div class="grid grid-cols-4 gap-1 bg-beige-100 p-1 rounded-2xl border border-beige-300">
+        <button type="button" data-addmode="search" class="add-mode-btn py-2 rounded-xl text-[10px] font-semibold bg-white text-berry-600 shadow-xs">Produkte</button>
+        <button type="button" data-addmode="recipes" class="add-mode-btn py-2 rounded-xl text-[10px] font-medium text-espresso-muted">Rezepte</button>
+        <button type="button" data-addmode="scan" class="add-mode-btn py-2 rounded-xl text-[10px] font-medium text-espresso-muted">Barcode</button>
+        <button type="button" data-addmode="free" class="add-mode-btn py-2 rounded-xl text-[10px] font-medium text-espresso-muted">Frei</button>
+      </div>
+
+      <!-- Panel: Produkte suchen (Sofort + Online) -->
+      <div id="add-panel-search" class="space-y-2.5">
+        <input id="add-product-search" type="text" autocomplete="off" placeholder="z. B. Toast, Ei, Nutella, Cornflakes, Skyr, Banane..." class="w-full px-3.5 py-2.5 rounded-2xl bg-cream border border-beige-300 text-sm focus:outline-none focus:border-berry-500">
+        <div id="add-product-list" class="max-h-64 overflow-y-auto space-y-2 pr-1"></div>
+      </div>
+
+      <!-- Panel: Alle Rezepte (Eigene + Eingebaute) -->
+      <div id="add-panel-recipes" class="hidden space-y-2.5">
+        <input id="add-recipe-search" type="text" placeholder="Rezept suchen (z. B. Pasta, Porridge, Wrap)..." class="w-full px-3.5 py-2.5 rounded-2xl bg-cream border border-beige-300 text-sm focus:outline-none focus:border-berry-500">
+        <div id="add-recipe-list" class="max-h-64 overflow-y-auto space-y-2 pr-1"></div>
+      </div>
+
+      <!-- Panel: Freie Eingabe mit Auto-Einheitenerkennung -->
+      <form id="add-panel-free" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-espresso-muted mb-1">Name (Einheit wird automatisch erkannt)</label>
+          <input id="free-name" type="text" required placeholder="z. B. Buttertoast, Ei, Cornflakes, Brötchen..." class="w-full px-3.5 py-2.5 rounded-2xl bg-cream border border-beige-300 text-sm focus:outline-none focus:border-berry-500">
+        </div>
+        <div class="grid grid-cols-12 gap-2">
+          <div class="col-span-4">
+            <label class="block text-[11px] font-medium text-espresso-muted mb-1">Menge</label>
+            <input id="free-amount" type="number" inputmode="decimal" step="0.5" min="0.1" value="1" required class="w-full px-2.5 py-2.5 rounded-2xl bg-cream border border-beige-300 text-sm font-semibold focus:outline-none focus:border-berry-500">
+          </div>
+          <div class="col-span-5">
+            <label class="block text-[11px] font-medium text-espresso-muted mb-1">Einheit</label>
+            <select id="free-unit" class="w-full px-2 py-2.5 rounded-2xl bg-cream border border-beige-300 text-xs font-semibold focus:outline-none focus:border-berry-500"></select>
+          </div>
+          <div class="col-span-3">
+            <label class="block text-[11px] font-medium text-espresso-muted mb-1">g / Einh.</label>
+            <input id="free-gpu" type="number" inputmode="numeric" min="1" value="100" required class="w-full px-2 py-2.5 rounded-2xl bg-cream border border-beige-300 text-xs font-semibold text-center focus:outline-none focus:border-berry-500">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-medium text-espresso-muted mb-1">Kalorien (Gesamt)</label>
+            <input id="free-kcal" type="number" inputmode="numeric" min="0" required placeholder="z. B. 160" class="w-full px-3 py-2.5 rounded-2xl bg-cream border border-beige-300 text-sm focus:outline-none focus:border-berry-500">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-espresso-muted mb-1">Protein g (Gesamt)</label>
+            <input id="free-protein" type="number" inputmode="decimal" min="0" step="0.1" required placeholder="z. B. 5" class="w-full px-3 py-2.5 rounded-2xl bg-cream border border-beige-300 text-sm focus:outline-none focus:border-berry-500">
+          </div>
+        </div>
+        <p id="free-total-preview" class="text-[11px] text-espresso-muted text-center">Entspricht: 1 Portion (100 g)</p>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-berry-600 to-rose-500 text-white font-semibold text-sm hover:opacity-95 transition">
+          Hinzufügen & für diese Tageszeit merken
+        </button>
+      </form>
+    </div>
+  </div>
+<!-- ... existing code ... -->
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Segoe UI', 'sans-serif'],
-          },
-          colors: {
-            cream: '#FAF6F1',
-            beige: {
-              50: '#FBF8F4',
-              100: '#F5EDE4',
-              200: '#EFE4D7',
+    const STORAGE_KEY = 'hannahs_haeppchen_v3';
+    const LEGACY_KEYS = ['hannahs_haeppchen_v1', 'hannahs_haeppchen_v2'];
+
+    /* ===================================================================== *
+     * INTELLIGENTES EINHEITEN- & MENGENSYSTEM                               *
+     * ===================================================================== */
+    const UNIT_CATALOG = [
+      { key: 'scheibe', singular: 'Scheibe', plural: 'Scheiben', defaultGrams: 28, step: 1 },
+      { key: 'stueck', singular: 'Stück', plural: 'Stück', defaultGrams: 60, step: 1 },
+      { key: 'el', singular: 'EL', plural: 'EL', defaultGrams: 20, step: 0.5 },
+      { key: 'tl', singular: 'TL', plural: 'TL', defaultGrams: 8, step: 0.5 },
+      { key: 'schuessel', singular: 'Schüssel', plural: 'Schüsseln', defaultGrams: 60, step: 0.5 },
+      { key: 'becher', singular: 'Becher', plural: 'Becher', defaultGrams: 150, step: 0.5 },
+      { key: 'glas', singular: 'Glas', plural: 'Gläser', defaultGrams: 250, step: 0.5 },
+      { key: 'riegel', singular: 'Riegel', plural: 'Riegel', defaultGrams: 45, step: 1 },
+      { key: 'scoop', singular: 'Scoop', plural: 'Scoops', defaultGrams: 30, step: 0.5 },
+      { key: 'handvoll', singular: 'Handvoll', plural: 'Handvoll', defaultGrams: 30, step: 0.5 },
+      { key: 'portion', singular: 'Portion', plural: 'Portionen', defaultGrams: 100, step: 0.5 },
+      { key: 'g', singular: 'g', plural: 'g', defaultGrams: 1, step: 25 },
+      { key: 'ml', singular: 'ml', plural: 'ml', defaultGrams: 1, step: 25 }
+    ];
+    const UNIT_MAP = Object.fromEntries(UNIT_CATALOG.map(u => [u.key, u]));
+
+    function formatAmount(amt) {
+      const n = Math.round((Number(amt) || 0) * 10) / 10;
+      return String(n).replace('.', ',');
+    }
+
+    function formatQuantityLabel(amount, unitKey, grams) {
+      const u = UNIT_MAP[unitKey];
+      if (!u || unitKey === 'g' || unitKey === 'ml') {
+        return `${Math.round(grams || amount || 0)} ${unitKey === 'ml' ? 'ml' : 'g'}`;
+      }
+      const label = Number(amount) === 1 ? u.singular : u.plural;
+      return `${formatAmount(amount)} ${label} (${Math.round(grams)} g)`;
+    }
+
+    function detectSmartUnit(name, offServingGrams = null) {
+      const s = String(name || '').toLowerCase();
+      if (/(toast|toastbrot|sandwich)/.test(s)) return { unit: 'scheibe', gramsPerUnit: 28, defaultAmount: 2 };
+      if (/(vollkornbrot|graubrot|mischbrot|brot|knäckebrot)/.test(s)) return { unit: 'scheibe', gramsPerUnit: 45, defaultAmount: 2 };
+      if (/(gouda|käse|salami|schinken|aufschnitt|putenbrust-scheiben)/.test(s)) return { unit: 'scheibe', gramsPerUnit: 25, defaultAmount: 2 };
+      if (/(brötchen|semmel|croissant|laugenstange)/.test(s)) return { unit: 'stueck', gramsPerUnit: 60, defaultAmount: 1 };
+      if (/(brezel|bagel)/.test(s)) return { unit: 'stueck', gramsPerUnit: 85, defaultAmount: 1 };
+      if (/(^ei$|eier|spiegelei|rührei)/.test(s)) return { unit: 'stueck', gramsPerUnit: 60, defaultAmount: 2 };
+      if (/(banane)/.test(s)) return { unit: 'stueck', gramsPerUnit: 120, defaultAmount: 1 };
+      if (/(apfel|birne|orange|avocado|pfirsich)/.test(s)) return { unit: 'stueck', gramsPerUnit: 150, defaultAmount: 1 };
+      if (/(wrap|tortilla)/.test(s)) return { unit: 'stueck', gramsPerUnit: 60, defaultAmount: 1 };
+      if (/(dattel|datteln)/.test(s)) return { unit: 'stueck', gramsPerUnit: 20, defaultAmount: 3 };
+      if (/(keks|cookie|reiswaffel)/.test(s)) return { unit: 'stueck', gramsPerUnit: 15, defaultAmount: 2 };
+      if (/(kartoffel)/.test(s)) return { unit: 'stueck', gramsPerUnit: 100, defaultAmount: 2 };
+      if (/(nutella|erdnussmus|mandelmus|cashewmus|honig|marmelade|frischkäse|hummus|pesto|biscoff|spekulatius|philadelphia|exquisa)/.test(s)) return { unit: 'el', gramsPerUnit: 20, defaultAmount: 1 };
+      if (/(butter|kerrygold|margarine)/.test(s)) return { unit: 'el', gramsPerUnit: 15, defaultAmount: 1 };
+      if (/(öl|olivenöl)/.test(s)) return { unit: 'el', gramsPerUnit: 10, defaultAmount: 1 };
+      if (/(cornflakes|corn flakes|müsli|granola|cerealien|haferflocken|kölln)/.test(s)) return { unit: 'schuessel', gramsPerUnit: 60, defaultAmount: 1 };
+      if (/(skyr|joghurt|almighurt|quark|pudding|milchreis)/.test(s)) return { unit: 'becher', gramsPerUnit: 150, defaultAmount: 1 };
+      if (/(milch|haferdrink|hafermilch|saft|kakao|smoothie|alpro)/.test(s)) return { unit: 'glas', gramsPerUnit: 250, defaultAmount: 1 };
+      if (/(riegel|bueno|hanuta|duplo|snickers|twix|mars|kinder)/.test(s)) return { unit: 'riegel', gramsPerUnit: 43, defaultAmount: 1 };
+      if (/(whey|casein|proteinpulver)/.test(s)) return { unit: 'scoop', gramsPerUnit: 30, defaultAmount: 1 };
+      if (/(nüsse|mandeln|walnüsse|cashews|studentenfutter|erdnüsse|haribo)/.test(s)) return { unit: 'handvoll', gramsPerUnit: 30, defaultAmount: 1 };
+      if (offServingGrams && Number(offServingGrams) >= 5 && Number(offServingGrams) <= 600) {
+        return { unit: 'portion', gramsPerUnit: Math.round(Number(offServingGrams)), defaultAmount: 1 };
+      }
+      return { unit: 'g', gramsPerUnit: 1, defaultAmount: 100 };
+    }
+// ... existing code ...
+    /* --- 40+ DEUTSCHE SUPERMARKT-KLASSIKER MIT SMARTEN EINHEITEN --- */
+    const LOCAL_PRODUCT_CATALOG = [
+      { code: '4006067063114', name: 'Golden Toast Buttertoast', brand: 'Golden Toast', kcalPer100g: 274, proteinPer100g: 8.6, defaultUnit: 'scheibe', gramsPerUnit: 28, defaultAmount: 2 },
+      { code: '4006067063121', name: 'Vollkorntoast', brand: 'Golden Toast', kcalPer100g: 252, proteinPer100g: 9.2, defaultUnit: 'scheibe', gramsPerUnit: 28, defaultAmount: 2 },
+      { code: '', name: 'Weizenbrötchen / Semmel', brand: 'Bäcker', kcalPer100g: 265, proteinPer100g: 8.5, defaultUnit: 'stueck', gramsPerUnit: 60, defaultAmount: 1 },
+      { code: '', name: 'Butter-Croissant', brand: 'Bäcker', kcalPer100g: 406, proteinPer100g: 8.2, defaultUnit: 'stueck', gramsPerUnit: 60, defaultAmount: 1 },
+      { code: '', name: 'Laugenbrezel', brand: 'Bäcker', kcalPer100g: 285, proteinPer100g: 9.0, defaultUnit: 'stueck', gramsPerUnit: 85, defaultAmount: 1 },
+      { code: '', name: 'Vollkornbrot (Scheibe)', brand: 'Bäcker', kcalPer100g: 215, proteinPer100g: 7.5, defaultUnit: 'scheibe', gramsPerUnit: 45, defaultAmount: 2 },
+      { code: '3017620422003', name: 'Nutella Nuss-Nugat-Creme', brand: 'Ferrero', kcalPer100g: 539, proteinPer100g: 6.3, defaultUnit: 'el', gramsPerUnit: 20, defaultAmount: 1 },
+      { code: '4006040056126', name: 'Rapunzel Erdnussmus fein', brand: 'Rapunzel', kcalPer100g: 615, proteinPer100g: 28.0, defaultUnit: 'el', gramsPerUnit: 20, defaultAmount: 1 },
+      { code: '4006040025313', name: 'Rapunzel Mandelmus weiß', brand: 'Rapunzel', kcalPer100g: 641, proteinPer100g: 22.0, defaultUnit: 'el', gramsPerUnit: 20, defaultAmount: 1 },
+      { code: '5410126006957', name: 'Lotus Biscoff Brotaufstrich', brand: 'Lotus', kcalPer100g: 584, proteinPer100g: 2.9, defaultUnit: 'el', gramsPerUnit: 20, defaultAmount: 1 },
+      { code: '4001518000018', name: 'Schwartau Extra Erdbeermarmelade', brand: 'Schwartau', kcalPer100g: 242, proteinPer100g: 0.4, defaultUnit: 'el', gramsPerUnit: 20, defaultAmount: 1 },
+      { code: '', name: 'Honig', brand: 'Klassiker', kcalPer100g: 304, proteinPer100g: 0.3, defaultUnit: 'el', gramsPerUnit: 20, defaultAmount: 1 },
+      { code: '4001638099110', name: 'Kerrygold Irische Butter', brand: 'Kerrygold', kcalPer100g: 744, proteinPer100g: 0.7, defaultUnit: 'el', gramsPerUnit: 15, defaultAmount: 1 },
+      { code: '7622210449283', name: 'Philadelphia Doppelrahmstufe', brand: 'Philadelphia', kcalPer100g: 235, proteinPer100g: 5.4, defaultUnit: 'el', gramsPerUnit: 20, defaultAmount: 1 },
+      { code: '4001724010012', name: 'Exquisa Frischkäse Der Sahnige', brand: 'Exquisa', kcalPer100g: 263, proteinPer100g: 5.5, defaultUnit: 'el', gramsPerUnit: 20, defaultAmount: 1 },
+      { code: '', name: 'Gouda jung (Scheibe)', brand: 'Käse', kcalPer100g: 356, proteinPer100g: 25.0, defaultUnit: 'scheibe', gramsPerUnit: 25, defaultAmount: 2 },
+      { code: '', name: 'Hühnerei (Größe M)', brand: 'Frisch', kcalPer100g: 155, proteinPer100g: 13.0, defaultUnit: 'stueck', gramsPerUnit: 60, defaultAmount: 2 },
+      { code: '5053827100120', name: 'Kellogg\'s Corn Flakes', brand: 'Kellogg\'s', kcalPer100g: 378, proteinPer100g: 7.0, defaultUnit: 'schuessel', gramsPerUnit: 60, defaultAmount: 1 },
+      { code: '4008713700015', name: 'Blütenzarte Köllnflocken', brand: 'Kölln', kcalPer100g: 370, proteinPer100g: 13.5, defaultUnit: 'schuessel', gramsPerUnit: 60, defaultAmount: 1 },
+      { code: '', name: 'Schoko-Knuspermüsli / Granola', brand: 'Müsli', kcalPer100g: 445, proteinPer100g: 9.0, defaultUnit: 'schuessel', gramsPerUnit: 60, defaultAmount: 1 },
+      { code: '5711953084348', name: 'Arla Skyr Natur', brand: 'Arla', kcalPer100g: 64, proteinPer100g: 11.0, defaultUnit: 'becher', gramsPerUnit: 150, defaultAmount: 1 },
+      { code: '4008452015105', name: 'Weihenstephan Rahmjoghurt', brand: 'Weihenstephan', kcalPer100g: 135, proteinPer100g: 3.8, defaultUnit: 'becher', gramsPerUnit: 150, defaultAmount: 1 },
+      { code: '4002971001013', name: 'Ehrmann Almighurt Erdbeere', brand: 'Ehrmann', kcalPer100g: 104, proteinPer100g: 3.1, defaultUnit: 'becher', gramsPerUnit: 150, defaultAmount: 1 },
+      { code: '4002971252903', name: 'Ehrmann High Protein Pudding Schoko', brand: 'Ehrmann', kcalPer100g: 76, proteinPer100g: 10.0, defaultUnit: 'becher', gramsPerUnit: 200, defaultAmount: 1 },
+      { code: '4008429000157', name: 'Milram Frühlingsquark', brand: 'Milram', kcalPer100g: 112, proteinPer100g: 9.0, defaultUnit: 'becher', gramsPerUnit: 185, defaultAmount: 1 },
+      { code: '4008452011008', name: 'Weihenstephan H-Milch 3,5%', brand: 'Weihenstephan', kcalPer100g: 66, proteinPer100g: 3.4, defaultUnit: 'glas', gramsPerUnit: 250, defaultAmount: 1 },
+      { code: '5411188118961', name: 'Alpro Haferdrink Barista', brand: 'Alpro', kcalPer100g: 59, proteinPer100g: 1.0, defaultUnit: 'glas', gramsPerUnit: 250, defaultAmount: 1 },
+      { code: '', name: 'Banane', brand: 'Obst', kcalPer100g: 89, proteinPer100g: 1.1, defaultUnit: 'stueck', gramsPerUnit: 120, defaultAmount: 1 },
+      { code: '', name: 'Apfel', brand: 'Obst', kcalPer100g: 52, proteinPer100g: 0.3, defaultUnit: 'stueck', gramsPerUnit: 150, defaultAmount: 1 },
+      { code: '', name: 'Avocado', brand: 'Frisch', kcalPer100g: 160, proteinPer100g: 2.0, defaultUnit: 'stueck', gramsPerUnit: 150, defaultAmount: 0.5 },
+      { code: '', name: 'Whey Protein Pulver', brand: 'Gym', kcalPer100g: 390, proteinPer100g: 78.0, defaultUnit: 'scoop', gramsPerUnit: 30, defaultAmount: 1 },
+      { code: '', name: 'Proteinriegel (Standard)', brand: 'Gym', kcalPer100g: 380, proteinPer100g: 33.0, defaultUnit: 'riegel', gramsPerUnit: 45, defaultAmount: 1 },
+      { code: '4008400404127', name: 'Kinder Bueno', brand: 'Ferrero', kcalPer100g: 572, proteinPer100g: 8.6, defaultUnit: 'riegel', gramsPerUnit: 43, defaultAmount: 1 },
+      { code: '4000417025005', name: 'Ritter Sport Alpenmilch', brand: 'Ritter Sport', kcalPer100g: 544, proteinPer100g: 7.5, defaultUnit: 'portion', gramsPerUnit: 25, defaultAmount: 1 },
+      { code: '4008258240014', name: 'Seeberger Studentenfutter', brand: 'Seeberger', kcalPer100g: 486, proteinPer100g: 13.0, defaultUnit: 'handvoll', gramsPerUnit: 30, defaultAmount: 1 },
+      { code: '', name: 'Mandeln natur', brand: 'Nüsse', kcalPer100g: 579, proteinPer100g: 21.0, defaultUnit: 'handvoll', gramsPerUnit: 30, defaultAmount: 1 },
+      { code: '4001686301265', name: 'Haribo Goldbären', brand: 'Haribo', kcalPer100g: 343, proteinPer100g: 6.9, defaultUnit: 'handvoll', gramsPerUnit: 30, defaultAmount: 1 },
+      { code: '8076800195057', name: 'Barilla Spaghetti No. 5 (roh)', brand: 'Barilla', kcalPer100g: 359, proteinPer100g: 12.5, defaultUnit: 'portion', gramsPerUnit: 100, defaultAmount: 1 },
+      { code: '8076809513753', name: 'Barilla Pesto alla Genovese', brand: 'Barilla', kcalPer100g: 493, proteinPer100g: 4.5, defaultUnit: 'el', gramsPerUnit: 20, defaultAmount: 1 },
+      { code: '8000430130016', name: 'Galbani Mozzarella', brand: 'Galbani', kcalPer100g: 247, proteinPer100g: 18.0, defaultUnit: 'stueck', gramsPerUnit: 125, defaultAmount: 1 },
+      { code: '', name: 'Tortilla Wrap', brand: 'Klassiker', kcalPer100g: 310, proteinPer100g: 8.5, defaultUnit: 'stueck', gramsPerUnit: 60, defaultAmount: 1 },
+      { code: '', name: 'Hähnchenbrustfilet', brand: 'Frisch', kcalPer100g: 165, proteinPer100g: 31.0, defaultUnit: 'portion', gramsPerUnit: 150, defaultAmount: 1 },
+      { code: '', name: 'Lachsfilet', brand: 'Frisch', kcalPer100g: 208, proteinPer100g: 20.0, defaultUnit: 'portion', gramsPerUnit: 125, defaultAmount: 1 }
+    ];
+// ... existing code ...
+    const Storage = {
+      load() {
+        try {
+          let raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            for (const lk of LEGACY_KEYS) {
+              const old = localStorage.getItem(lk);
+              if (old) { raw = old; break; }
+            }
+          }
+          if (!raw) {
+// ... existing code ...
+      remember(slot, item) {
+        const s = SLOT_MAP[slot] ? slot : 'snack';
+        const list = STATE.mealMemory[s] || [];
+        const norm = String(item.name || '').trim().toLowerCase();
+        if (!norm) return;
+        const idx = list.findIndex(x => x.name.toLowerCase() === norm);
+        const now = Date.now();
+        const memPayload = {
+          grams: Math.round(item.grams),
+          amount: Number(item.amount) || Math.round(item.grams),
+          unit: item.unit || 'g',
+          gramsPerUnit: Number(item.gramsPerUnit) || 1,
+          kcalPer100g: item.kcalPer100g || (item.grams ? Math.round((item.kcal / item.grams) * 100) : 0),
+          proteinPer100g: item.proteinPer100g || (item.grams ? Math.round((item.protein / item.grams) * 1000) / 10 : 0),
+          kcal: Math.round(item.kcal),
+          protein: Math.round(item.protein * 10) / 10,
+          recipeId: item.recipeId || null,
+          multiplier: item.multiplier || 1,
+          lastUsed: now
+        };
+        if (idx !== -1) {
+          list[idx] = { ...list[idx], ...memPayload, recipeId: memPayload.recipeId || list[idx].recipeId, count: (list[idx].count || 1) + 1 };
+        } else {
+          list.unshift({ id: 'm_' + now + '_' + Math.random().toString(36).slice(2, 5), name: String(item.name).trim(), ...memPayload, count: 1 });
+        }
+        list.sort((a, b) => (b.lastUsed - a.lastUsed) + (b.count - a.count) * 3600000);
+        STATE.mealMemory[s] = list.slice(0, 15);
+        Storage.save();
+      },
+// ... existing code ...
+                const n = j.product.nutriments || {};
+                const k = Number(n['energy-kcal_100g']) || (Number(n['energy_100g']) / 4.184) || 0;
+                const pname = (j.product.product_name_de || j.product.product_name || 'Produkt').trim();
+                const su = detectSmartUnit(pname, j.product.serving_quantity);
+                out.push({ code: s, name: pname, brand: (j.product.brands || 'Open Food Facts').split(',')[0], kcalPer100g: Math.round(k), proteinPer100g: Math.round((Number(n['proteins_100g']) || 0) * 10) / 10, defaultUnit: su.unit, gramsPerUnit: su.gramsPerUnit, defaultAmount: su.defaultAmount, source: 'Online' });
+              }
+            }
+          } catch (e) {}
+        }
+        try {
+          const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(s)}&search_simple=1&action=process&json=1&page_size=6&fields=code,product_name,product_name_de,brands,nutriments,serving_quantity`);
+          if (r.ok) {
+            const j = await r.json();
+            (j.products || []).forEach(p => {
+              const name = (p.product_name_de || p.product_name || '').trim();
+              if (!name) return;
+              const n = p.nutriments || {};
+              const k = Number(n['energy-kcal_100g']) || (Number(n['energy_100g']) / 4.184) || 0;
+              if (!out.some(x => x.code && x.code === p.code)) {
+                const su = detectSmartUnit(name, p.serving_quantity);
+                out.push({ code: p.code || '', name, brand: (p.brands || 'Open Food Facts').split(',')[0], kcalPer100g: Math.round(k), proteinPer100g: Math.round((Number(n['proteins_100g']) || 0) * 10) / 10, defaultUnit: su.unit, gramsPerUnit: su.gramsPerUnit, defaultAmount: su.defaultAmount, source: 'Online' });
+              }
+            });
+          }
+        } catch (e) {}
+        return out;
+      }
+    };
+// ... existing code ...
+      activeModalRecipe: null,
+      lastScanned: null,
+      scanInputMode: 'unit', // 'unit' | 'grams'
+      searchTimer: null,
+
+      init() {
+        STATE = Storage.load();
+        STATE.targets = Calc.targets(STATE.profile);
+        if (!STATE.currentPlan || STATE.currentPlan.length === 0) {
+          STATE.currentPlan = Planner.generate([], STATE.settings.snackCount, STATE.settings.composerFocus);
+        }
+        // Einheiten-Dropdowns befüllen
+        const unitOptions = UNIT_CATALOG.map(u => `<option value="${u.key}">${u.singular}</option>`).join('');
+        document.getElementById('scan-prod-unit').innerHTML = unitOptions;
+        document.getElementById('free-unit').innerHTML = unitOptions;
+        document.getElementById('free-unit').value = 'portion';
+
+        // Tägliche Love-Note wählen
+// ... existing code ...
+        const badge = document.getElementById('today-progress-badge');
+        if (tk > 0 && ek >= tk) {
+          badge.textContent = 'Tschühch';
+          badge.className = 'text-xs font-bold px-3.5 py-1 rounded-full bg-gradient-to-r from-berry-600 via-rose-500 to-amber-500 text-white shadow-sm tracking-wide';
+        } else {
+          badge.textContent = ek / tk >= 0.8 ? 'Fast geschafft' : ek / tk >= 0.5 ? 'Schöner Fortschritt' : 'Ruhiger Start';
+          badge.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-beige-100 text-espresso-muted';
+        }
+// ... existing code ...
+                    <div class="flex-1 min-w-0">
+                      <div class="font-semibold text-xs text-espresso truncate ${e.eaten ? 'line-through text-espresso-muted' : ''}">${this.esc(e.name)}</div>
+                      <div class="text-[11px] text-espresso-muted mt-0.5">${formatQuantityLabel(e.amount || e.grams, e.unit || 'g', e.grams)} · <strong class="text-berry-600">${Math.round(e.kcal)} kcal</strong> · <strong class="text-beige-600">${Math.round(e.protein * 10) / 10} g P</strong></div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      ${e.recipeId ? `<button onclick="UI.openRecipeModal('${e.recipeId}', ${e.multiplier || 1}, null, '${s.key}')" class="px-2 py-1 rounded-lg bg-berry-50 text-berry-700 text-[10px] font-semibold">Rezept</button>` : ''}
+                      <button onclick="UI.adjEntry('${e.id}', -1)" class="w-7 h-7 rounded-lg bg-white border border-beige-300 text-espresso text-xs font-bold">-</button>
+                      <button onclick="UI.adjEntry('${e.id}', 1)" class="w-7 h-7 rounded-lg bg-white border border-beige-300 text-espresso text-xs font-bold">+</button>
+                      <button onclick="UI.delEntry('${e.id}')" class="p-1.5 rounded-lg text-espresso-muted hover:text-berry-600">×</button>
+                    </div>
+                  </div>
+                `).join('') : `<p class="text-xs text-espresso-muted/75 px-1">Noch nichts eingetragen für ${s.label}.</p>`}
+              </div>
+
+              ${mems.length ? `
+                <div class="pt-2 border-t border-beige-200 space-y-1.5">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-beige-600">Gemerkte Vorschläge · 1-Tap</span>
+                  <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                    ${mems.map(m => `
+                      <div class="shrink-0 max-w-[240px] rounded-2xl p-2 flex items-center gap-2 border" style="background:${s.bg};border-color:${s.border}">
+                        <div class="min-w-0 flex-1 pl-1">
+                          <div class="font-semibold text-[11px] text-espresso truncate">${this.esc(m.name)}</div>
+                          <div class="text-[10px] text-espresso-muted truncate">${formatQuantityLabel(m.amount || m.grams, m.unit || 'g', m.grams)} · ${m.kcal} kcal</div>
+                        </div>
+                        <button type="button" onclick="UI.quickMem('${s.key}','${m.id}')" class="w-8 h-8 shrink-0 rounded-xl bg-berry-600 text-white font-bold text-base flex items-center justify-center active:scale-90">+</button>
+                        <button type="button" onclick="UI.delMem('${s.key}','${m.id}')" class="w-5 h-5 shrink-0 text-espresso-muted hover:text-berry-600 text-xs">×</button>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>` : ''}
+            </section>`;
+        }).join('');
+      },
+
+      addEntry({ name, grams, amount = null, unit = 'g', gramsPerUnit = 1, kcalPer100g = null, proteinPer100g = null, kcal, protein, mealSlot, eaten = false, fromPlan = false, recipeId = null, multiplier = 1 }) {
+        const k = this.dateKey(this.selectedDate);
+        const s = mealSlot || Memory.guessSlot();
+        if (!STATE.logs[k]) STATE.logs[k] = [];
+        const g = Math.max(1, Math.round(grams));
+        const obj = {
+          id: 'l_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          name,
+          grams: g,
+          amount: amount !== null ? Number(amount) : g,
+          unit: unit || 'g',
+          gramsPerUnit: Number(gramsPerUnit) || 1,
+          kcalPer100g: kcalPer100g !== null ? Number(kcalPer100g) : Math.round((kcal / g) * 100),
+          proteinPer100g: proteinPer100g !== null ? Number(proteinPer100g) : Math.round((protein / g) * 1000) / 10,
+          kcal: Math.round(kcal),
+          protein: Math.round(protein * 10) / 10,
+          mealSlot: s, eaten, fromPlan, recipeId, multiplier
+        };
+        STATE.logs[k].push(obj);
+        Memory.remember(s, obj);
+        Storage.save();
+        this.renderToday();
+      },
+
+      toggleEaten(id) {
+        const item = (STATE.logs[this.dateKey(this.selectedDate)] || []).find(e => e.id === id);
+        if (!item) return;
+        item.eaten = !item.eaten;
+        Storage.save();
+        this.renderToday();
+        if (item.eaten) this.toast(CHECK_TOASTS[Math.floor(Math.random() * CHECK_TOASTS.length)]);
+      },
+
+      adjEntry(id, dir) {
+        const item = (STATE.logs[this.dateKey(this.selectedDate)] || []).find(e => e.id === id);
+        if (!item) return;
+        const unitKey = item.unit || 'g';
+        const uMeta = UNIT_MAP[unitKey] || UNIT_MAP.g;
+        const step = uMeta.step || 1;
+        let newGrams;
+
+        if (unitKey === 'g' || unitKey === 'ml') {
+          newGrams = Math.max(10, Math.round(item.grams + dir * step));
+          item.amount = newGrams;
+        } else {
+          const curAmt = Number(item.amount) || 1;
+          const nextAmt = Math.max(step >= 1 ? 0.5 : 0.5, Math.round((curAmt + dir * step) * 10) / 10);
+          item.amount = nextAmt;
+          newGrams = Math.max(5, Math.round(nextAmt * (Number(item.gramsPerUnit) || uMeta.defaultGrams)));
+        }
+
+        const k100 = item.kcalPer100g != null ? item.kcalPer100g : (item.kcal / Math.max(1, item.grams)) * 100;
+        const p100 = item.proteinPer100g != null ? item.proteinPer100g : (item.protein / Math.max(1, item.grams)) * 100;
+        const m = Calc.macros(k100, p100, newGrams);
+        item.grams = newGrams;
+        item.kcal = m.kcal;
+        item.protein = m.protein;
+
+        Memory.remember(item.mealSlot || 'snack', item);
+        Storage.save();
+        this.renderToday();
+      },
+
+      delEntry(id) {
+        const k = this.dateKey(this.selectedDate);
+        STATE.logs[k] = (STATE.logs[k] || []).filter(e => e.id !== id);
+        Storage.save();
+        this.renderToday();
+      },
+
+      quickMem(slot, id) {
+        const m = (STATE.mealMemory[slot] || []).find(x => x.id === id);
+        if (!m) return;
+        this.addEntry({ name: m.name, grams: m.grams, amount: m.amount, unit: m.unit, gramsPerUnit: m.gramsPerUnit, kcalPer100g: m.kcalPer100g, proteinPer100g: m.proteinPer100g, kcal: m.kcal, protein: m.protein, mealSlot: slot, recipeId: m.recipeId, multiplier: m.multiplier });
+        this.toast(`${m.name} hinzugefügt ❤️`);
+      },
+// ... existing code ...
+      /* --- ADD-MODAL & SCANNER --- */
+      openAddModal(slot = null) {
+        this.selectedAddSlot = slot || Memory.guessSlot();
+        document.getElementById('modal-add-entry').classList.remove('hidden');
+        this.updateAddSlotBtns();
+        this.switchAddMode('search');
+      },
+
+      updateAddSlotBtns() {
+        document.querySelectorAll('.add-slot-btn').forEach(b => {
+          b.className = b.dataset.addslot === this.selectedAddSlot
+            ? 'add-slot-btn py-1.5 rounded-xl text-[11px] font-semibold bg-berry-600 text-white'
+            : 'add-slot-btn py-1.5 rounded-xl text-[11px] font-medium text-espresso-muted';
+        });
+      },
+
+      switchAddMode(mode) {
+        if (mode === 'scan') { document.getElementById('modal-add-entry').classList.add('hidden'); this.openScanner(this.selectedAddSlot); return; }
+        document.querySelectorAll('.add-mode-btn').forEach(b => {
+          b.className = b.dataset.addmode === mode ? 'add-mode-btn py-2 rounded-xl text-[10px] font-semibold bg-white text-berry-600 shadow-xs' : 'add-mode-btn py-2 rounded-xl text-[10px] font-medium text-espresso-muted';
+        });
+        document.getElementById('add-panel-search').classList.toggle('hidden', mode !== 'search');
+        document.getElementById('add-panel-recipes').classList.toggle('hidden', mode !== 'recipes');
+        document.getElementById('add-panel-free').classList.toggle('hidden', mode !== 'free');
+        if (mode === 'search') this.renderAddProductsList();
+        if (mode === 'recipes') this.renderAddRecipesList();
+      },
+
+      renderAddProductsList() {
+        const q = (document.getElementById('add-product-search').value || '').trim();
+        const items = q ? ProductSearch.local(q) : LOCAL_PRODUCT_CATALOG.slice(0, 14);
+        this._quickProducts = items;
+        document.getElementById('add-product-list').innerHTML = items.map((p, idx) => {
+          const su = p.defaultUnit ? { unit: p.defaultUnit, gramsPerUnit: p.gramsPerUnit, defaultAmount: p.defaultAmount } : detectSmartUnit(p.name);
+          const g = su.unit === 'g' || su.unit === 'ml' ? su.defaultAmount : Math.round(su.defaultAmount * su.gramsPerUnit);
+          const m = Calc.macros(p.kcalPer100g, p.proteinPer100g, g);
+          return `
+            <div class="p-3 rounded-2xl bg-cream border border-beige-200 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-semibold text-xs text-espresso truncate">${this.esc(p.name)}</div>
+                <div class="text-[11px] text-espresso-muted">${formatQuantityLabel(su.defaultAmount, su.unit, g)} · <strong class="text-berry-600">${m.kcal} kcal</strong></div>
+              </div>
+              <button type="button" onclick="UI.selectQuickProduct(${idx})" class="shrink-0 px-3 py-1.5 rounded-xl bg-berry-600 text-white text-xs font-semibold">Wählen</button>
+            </div>`;
+        }).join('') || `<div class="p-4 rounded-2xl bg-cream text-center text-xs text-espresso-muted">Nichts lokal gefunden – nutze „Barcode“ für die Online-Suche.</div>`;
+      },
+
+      selectQuickProduct(idx) {
+        const p = (this._quickProducts || [])[idx];
+        if (!p) return;
+        document.getElementById('modal-add-entry').classList.add('hidden');
+        this.openScanner(this.selectedAddSlot);
+        this._sugs = [p];
+        this.pickSug(0);
+      },
+
+      renderAddRecipesList() {
+// ... existing code ...
+      setScanMode(mode) {
+        this.scanInputMode = mode;
+        const isU = mode === 'unit';
+        document.getElementById('btn-scan-mode-unit').className = isU ? 'py-1.5 rounded-xl text-xs font-semibold bg-white text-berry-600 shadow-xs transition' : 'py-1.5 rounded-xl text-xs font-medium text-espresso-muted transition';
+        document.getElementById('btn-scan-mode-grams').className = !isU ? 'py-1.5 rounded-xl text-xs font-semibold bg-white text-berry-600 shadow-xs transition' : 'py-1.5 rounded-xl text-xs font-medium text-espresso-muted transition';
+        document.getElementById('scan-unit-controls').classList.toggle('hidden', !isU);
+        document.getElementById('scan-grams-controls').classList.toggle('hidden', isU);
+        this.updateScanCalc();
+      },
+
+      pickSug(i) {
+        const p = (this._sugs || [])[i];
+        if (!p) return;
+        this.lastScanned = p;
+        Memory.cacheProduct(p);
+        document.getElementById('scanner-suggestions').classList.add('hidden');
+        document.getElementById('scan-prod-name').textContent = p.name;
+        document.getElementById('scan-prod-code').textContent = p.code ? `EAN: ${p.code}` : '';
+        document.getElementById('scan-prod-per100').textContent = `Pro 100 g: ${p.kcalPer100g} kcal · ${p.proteinPer100g} g Protein`;
+
+        const su = p.defaultUnit
+          ? { unit: p.defaultUnit, gramsPerUnit: p.gramsPerUnit, defaultAmount: p.defaultAmount }
+          : detectSmartUnit(p.name);
+
+        if (su.unit === 'g' || su.unit === 'ml') {
+          document.getElementById('scan-prod-grams').value = su.defaultAmount || 100;
+          document.getElementById('scan-prod-unit').value = 'portion';
+          document.getElementById('scan-prod-amount').value = 1;
+          document.getElementById('scan-prod-gpu').value = 100;
+          this.setScanMode('grams');
+        } else {
+          document.getElementById('scan-prod-unit').value = su.unit;
+          document.getElementById('scan-prod-amount').value = su.defaultAmount || 1;
+          document.getElementById('scan-prod-gpu').value = su.gramsPerUnit || 30;
+          document.getElementById('scan-prod-grams').value = Math.round((su.defaultAmount || 1) * (su.gramsPerUnit || 30));
+          this.setScanMode('unit');
+        }
+        document.getElementById('scanner-result').classList.remove('hidden');
+      },
+
+      getScanEffectiveQty() {
+        if (this.scanInputMode === 'grams') {
+          const g = Math.max(1, Number(document.getElementById('scan-prod-grams').value) || 0);
+          return { amount: g, unit: 'g', gramsPerUnit: 1, grams: g };
+        }
+        const amt = Math.max(0.1, Number(document.getElementById('scan-prod-amount').value) || 0);
+        const unit = document.getElementById('scan-prod-unit').value || 'portion';
+        const gpu = Math.max(1, Number(document.getElementById('scan-prod-gpu').value) || 1);
+        const grams = unit === 'g' || unit === 'ml' ? Math.round(amt) : Math.max(1, Math.round(amt * gpu));
+        return { amount: amt, unit, gramsPerUnit: gpu, grams };
+      },
+
+      updateScanCalc() {
+        if (!this.lastScanned) return;
+        const q = this.getScanEffectiveQty();
+        const m = Calc.macros(this.lastScanned.kcalPer100g, this.lastScanned.proteinPer100g, q.grams);
+        document.getElementById('scan-prod-summary').textContent = formatQuantityLabel(q.amount, q.unit, q.grams);
+        document.getElementById('scan-prod-calc').textContent = `${m.kcal} kcal · ${m.protein} g P`;
+      },
+// ... existing code ...
+        // Add-Modal
+        document.querySelectorAll('.add-slot-btn').forEach(b => b.addEventListener('click', () => { this.selectedAddSlot = b.dataset.addslot; this.updateAddSlotBtns(); }));
+        document.querySelectorAll('.add-mode-btn').forEach(b => b.addEventListener('click', () => this.switchAddMode(b.dataset.addmode)));
+        document.getElementById('add-product-search').addEventListener('input', () => this.renderAddProductsList());
+        document.getElementById('add-recipe-search').addEventListener('input', () => this.renderAddRecipesList());
+
+        const updFreePreview = () => {
+          const amt = Number(document.getElementById('free-amount').value) || 0;
+          const u = document.getElementById('free-unit').value || 'portion';
+          const gpu = Number(document.getElementById('free-gpu').value) || 1;
+          const g = u === 'g' || u === 'ml' ? Math.round(amt) : Math.round(amt * gpu);
+          document.getElementById('free-total-preview').textContent = `Entspricht: ${formatQuantityLabel(amt, u, g)}`;
+        };
+        document.getElementById('free-name').addEventListener('input', e => {
+          const su = detectSmartUnit(e.target.value);
+          if (su.unit !== 'g') {
+            document.getElementById('free-unit').value = su.unit;
+            this.setInputIfUnfocused('free-gpu', su.gramsPerUnit);
+            this.setInputIfUnfocused('free-amount', su.defaultAmount);
+            updFreePreview();
+          }
+        });
+        document.getElementById('free-unit').addEventListener('change', e => {
+          const u = UNIT_MAP[e.target.value];
+          if (u) document.getElementById('free-gpu').value = u.defaultGrams;
+          updFreePreview();
+        });
+        ['free-amount', 'free-gpu'].forEach(id => document.getElementById(id).addEventListener('input', updFreePreview));
+
+        document.getElementById('add-panel-free').addEventListener('submit', e => {
+          e.preventDefault();
+          const amt = Math.max(0.1, Number(document.getElementById('free-amount').value) || 1);
+          const u = document.getElementById('free-unit').value || 'portion';
+          const gpu = Math.max(1, Number(document.getElementById('free-gpu').value) || 1);
+          const grams = u === 'g' || u === 'ml' ? Math.round(amt) : Math.max(1, Math.round(amt * gpu));
+          this.addEntry({
+            name: document.getElementById('free-name').value.trim(),
+            grams, amount: amt, unit: u, gramsPerUnit: gpu,
+            kcal: Number(document.getElementById('free-kcal').value),
+            protein: Number(document.getElementById('free-protein').value),
+            mealSlot: this.selectedAddSlot
+          });
+          e.target.reset();
+          document.getElementById('free-amount').value = 1;
+          document.getElementById('free-unit').value = 'portion';
+          document.getElementById('free-gpu').value = 100;
+          updFreePreview();
+          document.getElementById('modal-add-entry').classList.add('hidden');
+          this.toast('Hinzugefügt & gemerkt ❤️');
+        });
+
+        // Scanner
+        document.getElementById('btn-close-scanner').addEventListener('click', () => this.closeScanner());
+        document.getElementById('btn-scan-mode-unit').addEventListener('click', () => this.setScanMode('unit'));
+        document.getElementById('btn-scan-mode-grams').addEventListener('click', () => this.setScanMode('grams'));
+        document.getElementById('btn-scan-amt-minus').addEventListener('click', () => {
+          const el = document.getElementById('scan-prod-amount');
+          const step = (UNIT_MAP[document.getElementById('scan-prod-unit').value] || {}).step || 0.5;
+          el.value = Math.max(0.5, Math.round(((Number(el.value) || 1) - step) * 10) / 10);
+          this.updateScanCalc();
+        });
+        document.getElementById('btn-scan-amt-plus').addEventListener('click', () => {
+          const el = document.getElementById('scan-prod-amount');
+          const step = (UNIT_MAP[document.getElementById('scan-prod-unit').value] || {}).step || 0.5;
+          el.value = Math.round(((Number(el.value) || 0) + step) * 10) / 10;
+          this.updateScanCalc();
+        });
+        document.getElementById('scan-prod-unit').addEventListener('change', e => {
+          const u = UNIT_MAP[e.target.value];
+          if (u) document.getElementById('scan-prod-gpu').value = u.defaultGrams;
+          this.updateScanCalc();
+        });
+        ['scan-prod-amount', 'scan-prod-gpu', 'scan-prod-grams'].forEach(id => {
+          document.getElementById(id).addEventListener('input', () => this.updateScanCalc());
+        });
+// ... existing code ...
+        document.getElementById('btn-scan-add-today').addEventListener('click', () => {
+          if (!this.lastScanned) return;
+          const q = this.getScanEffectiveQty();
+          const m = Calc.macros(this.lastScanned.kcalPer100g, this.lastScanned.proteinPer100g, q.grams);
+          this.addEntry({
+            name: this.lastScanned.name,
+            grams: q.grams,
+            amount: q.amount,
+            unit: q.unit,
+            gramsPerUnit: q.gramsPerUnit,
+            kcalPer100g: this.lastScanned.kcalPer100g,
+            proteinPer100g: this.lastScanned.proteinPer100g,
+            kcal: m.kcal,
+            protein: m.protein,
+            mealSlot: document.getElementById('scan-prod-slot').value
+          });
+          this.closeScanner(); this.toast('Zu Heute hinzugefügt & gemerkt ❤️');
+        });
+// ... existing code ...              200: '#EFE4D7',
               300: '#EAE0D5',
               500: '#C9A483',
               600: '#B88B68',
