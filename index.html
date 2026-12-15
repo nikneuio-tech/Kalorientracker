@@ -1636,7 +1636,13 @@
         document.getElementById('today-protein-planned-bar').style.width = `${Math.min(100, (pp / tp) * 100)}%`;
 
         const badge = document.getElementById('today-progress-badge');
-        badge.textContent = ek / tk >= 0.95 ? 'Ziel erreicht ❤️' : ek / tk >= 0.5 ? 'Schöner Fortschritt' : 'Ruhiger Start';
+        if (tk > 0 && ek >= tk) {
+          badge.textContent = 'Sheesh';
+          badge.className = 'text-xs font-bold px-3.5 py-1 rounded-full bg-gradient-to-r from-berry-600 via-rose-500 to-amber-500 text-white shadow-sm tracking-wide';
+        } else {
+          badge.textContent = ek / tk >= 0.5 ? 'Schöner Fortschritt' : 'Ruhiger Start';
+          badge.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-beige-100 text-espresso-muted';
+        }
 
         document.getElementById('today-meal-sections').innerHTML = MEAL_SLOTS.map(s => {
           const list = entries.filter(e => (e.mealSlot || 'snack') === s.key);
